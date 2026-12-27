@@ -50,3 +50,21 @@ $env:ANDROID_USER_HOME = 'C:\workspace\nyx-stage3\android'
 | armeabi-v7a | 18E963D21382D2F94E41B95D5F9A078F95CDE6683AF0DFE7D94990D893648BE7 |
 | x86_64 | 511E56BFABF68ADBBD8DECE0E311EB19D1CC6ED2DA7500B3F196131C3DBDB04A |
 | x86 | 60A058CD49880732EDE7AAE6525CC7049C2F2001E9F6B45C7878620DFC28D25D |
+
+## 2026-12-28 · 4단계 진단 빌드
+
+3단계 기록 이후 GitHub 반영 시 커밋이 재생성됐다. nyx/develop 기준 8aeec5fe에 협업 규칙 12b8517a를 등록했다. 로컬 feat/nyx-input-diagnostics에서 [담당별 지시서](NYX_STAGE4_TASKS.md) e605649c, 구현 fa38cc72 순으로 진행했다.
+
+- [실기기 시험 절차](NYX_STAGE4_TEST.md)를 사용한다. 디버그판에서 일회용 캐시 표시 파일과 DEBUG 태그가 모두 있어야 새 스트림 진입 시 시작한다. 최대 60초, 400행이다. 입력 문자열이나 장치 ID는 출력하지 않는다. 한영키가 허용 목록 밖의 키로 인식되면 진단에 나타나지 않을 수 있다.
+- 독립 검토 후 비캡처 절대 위치 경로를 추가했고, 전역 로그 설정만으로 활성화되지 않도록 수정했다. 상대축과 터치 경로 집계는 실제 장치 종류를 확정하지 않는다. 오디오 요청값만 관찰하며 실제 재생 위치는 별도 확인한다.
+- 임시 Java 모의 환경에서 350개 키 코드 필터, 반복 제한, 포인터 집계, 일회용 조건, 시간·행 제한과 비활성화 검사를 통과했다. 정식판은 모의 플래그와 매니페스트만 검사했다. 실제 Android 단위 테스트와 UI 시험은 미실시다.
+- 3단계와 같은 도구 및 키로 비루트 디버그 빌드 성공. APK 4종의 패키지, 표시명, 런처 선언, ABI, 정렬, 서명 검증과 3단계 서명 인증서 일치 확인. 기존 리소스 형식과 Gradle 사용 중단 경고가 있다.
+- ADB 기기 0대. 동시 설치, 페어링, 두 키보드 비교, 트랙패드와 오인페 실측은 남아 있다. 시험 종료 시 지침에 따라 INFO로 복구하고 스트림을 닫는다. 기존 앱은 삭제하지 않는다.
+- APK 위치는 C:\workspace\nyx-stage4\nyx\app\build\outputs\apk\nonRoot_game\debug 이다.
+
+| ABI | SHA-256 |
+|---|---|
+| arm64-v8a | ED1CF1545108F85241F8272AEB6CA5C886F82664C56C9E63D903597B3DAE17A9 |
+| armeabi-v7a | 36D30923564D77447FC1BBDB07EA68C3F6D0F4FE859BABA2C8B60BE80F5A9B65 |
+| x86_64 | 39ACA05B6220422BC25B65C8A03B5A061A00AF80606D6A496D5965BC97D501AD |
+| x86 | 8E1BBFFFE5F76573DC68FA960F195BD8897781A859884FE9333EFEEA48DB6402 |

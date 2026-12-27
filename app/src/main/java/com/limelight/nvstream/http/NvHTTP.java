@@ -875,6 +875,9 @@ public class NvHTTP {
             }
         }
 
+        if (com.limelight.NyxDiagnostics.enabled()) {
+            com.limelight.NyxDiagnostics.log("localAudioPlayMode=" + (context.streamConfig.getPlayLocalAudio() ? 1 : 0));
+        }
         String xmlStr = openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), verb,
             "appid=" + appId +
             (appUUID == null ? "" : ("&appuuid=" + appUUID)) +

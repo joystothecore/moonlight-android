@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.limelight.LimeLog;
+import com.limelight.NyxPointerProbe;
 import com.limelight.nvstream.NvConnection;
 import com.limelight.nvstream.input.MouseButtonPacket;
 
@@ -36,6 +37,8 @@ public class TrackpadContext implements TouchContext {
     private final Handler handler;
 
     private boolean swapAxis = false;
+    // Only Game.trackpadContextMap uses the constructor with explicit sensitivity.
+    private boolean padContext;
     private float sensitivityX = 1;
     private float sensitivityY = 1;
 
@@ -60,6 +63,7 @@ public class TrackpadContext implements TouchContext {
 
     public TrackpadContext(NvConnection conn, int actionIndex, boolean swapAxis, int sensitivityX, int sensitivityY) {
         this(conn, actionIndex);
+        this.padContext = true;
         this.swapAxis = swapAxis;
         this.sensitivityX = (float) sensitivityX / 100;
         this.sensitivityY = (float) sensitivityY / 100;
@@ -87,6 +91,7 @@ public class TrackpadContext implements TouchContext {
 
             if (intDeltaX != 0 || intDeltaY != 0) {
                 conn.sendMouseMove(intDeltaX, intDeltaY);
+                NyxPointerProbe.momentum(padContext, intDeltaX, intDeltaY);
                 pendingDeltaX -= intDeltaX;
                 pendingDeltaY -= intDeltaY;
             }
@@ -378,6 +383,7 @@ public class TrackpadContext implements TouchContext {
                     if (sendDeltaX != 0 || sendDeltaY != 0) {
                         conn.sendMouseMove(sendDeltaX, sendDeltaY);
                     }
+                    NyxPointerProbe.move(padContext, rawDeltaX, rawDeltaY, sendDeltaX, sendDeltaY);
                 }
             } else {
                 if (actionIndex == 1) {

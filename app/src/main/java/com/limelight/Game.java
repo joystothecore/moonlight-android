@@ -341,6 +341,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        NyxDiagnostics.start(this);
 
         instance = this;
         timerHandler = new Handler(Looper.getMainLooper());
@@ -1700,6 +1701,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onDestroy() {
+        NyxDiagnostics.stop();
         super.onDestroy();
 
         instance = null;
@@ -2043,6 +2045,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean handleKeyDown(KeyEvent event) {
+        NyxKeyProbe.enter(event);
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2085,6 +2088,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         if (!handled) {
             // Let this method take duplicate key down events
             if (handleSpecialKeys(event.getKeyCode(), true)) {
+                NyxKeyProbe.special(event);
+                if (event.getKeyCode() == KeyEvent.KEYCODE_ALT_RIGHT && prefConfig.rightAltAsMeta) {
+                    NyxKeyProbe.send(event, (short) KeyboardTranslator.VK_LWIN);
+                }
                 return true;
             }
 
@@ -2096,6 +2103,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             // We'll send it as a raw key event if we have a key mapping, otherwise we'll send it
             // as UTF-8 text (if it's a printable character).
             short translated = keyboardTranslator.translate(event.getKeyCode(), event.getScanCode(), deviceId);
+            NyxKeyProbe.translated(event, translated);
             if (translated == 0) {
                 if (prefConfig.backAsMeta && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
                     translated = 0x5b; // Meta key
@@ -2120,6 +2128,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 return true;
             }
 
+            NyxKeyProbe.send(event, translated);
             conn.sendKeyboardInput(translated, KeyboardPacket.KEY_DOWN, getModifierState(event),
                     keyboardTranslator.hasNormalizedMapping(event.getKeyCode(), deviceId) ? 0 : MoonBridge.SS_KBE_FLAG_NON_NORMALIZED);
         }
@@ -2134,6 +2143,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     public boolean handleKeyUp(KeyEvent event) {
+        NyxKeyProbe.enter(event);
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -2173,6 +2183,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // Try the keyboard handler if it wasn't handled as a game controller
         if (!handled) {
             if (handleSpecialKeys(event.getKeyCode(), false)) {
+                NyxKeyProbe.special(event);
+                if (event.getKeyCode() == KeyEvent.KEYCODE_ALT_RIGHT && prefConfig.rightAltAsMeta) {
+                    NyxKeyProbe.send(event, (short) KeyboardTranslator.VK_LWIN);
+                }
                 return true;
             }
 
@@ -2182,6 +2196,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
 
             short translated = keyboardTranslator.translate(event.getKeyCode(), event.getScanCode(), deviceId);
+            NyxKeyProbe.translated(event, translated);
             if (translated == 0) {
                 if (prefConfig.backAsMeta && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
                     translated = 0x5b; // Meta key
@@ -2193,6 +2208,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 }
             }
 
+            NyxKeyProbe.send(event, translated);
             conn.sendKeyboardInput(translated, KeyboardPacket.KEY_UP, getModifierState(event),
                     keyboardTranslator.hasNormalizedMapping(event.getKeyCode(), deviceId) ? 0 : MoonBridge.SS_KBE_FLAG_NON_NORMALIZED);
         }
@@ -2838,8 +2854,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 // significantly different than before.
                 if (inputCaptureProvider.eventHasRelativeMouseAxes(event)) {
                     // Send the deltas straight from the motion event
-                    short deltaX = (short)inputCaptureProvider.getRelativeAxisX(event);
-                    short deltaY = (short)inputCaptureProvider.getRelativeAxisY(event);
+                    float rawX = inputCaptureProvider.getRelativeAxisX(event);
+                    float rawY = inputCaptureProvider.getRelativeAxisY(event);
+                    short deltaX = (short) rawX;
+                    short deltaY = (short) rawY;
+                    NyxPointerProbe.relative(rawX, rawY, deltaX, deltaY, prefConfig.absoluteMouseMode);
 
                     if (deltaX != 0 || deltaY != 0) {
                         if (prefConfig.absoluteMouseMode) {
@@ -2872,6 +2891,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                             // Touchpads must be smaller than (65535, 65535)
                             if (xMax <= Short.MAX_VALUE && yMax <= Short.MAX_VALUE) {
+                                NyxPointerProbe.absolute();
                                 conn.sendMousePosition((short)event.getX(), (short)event.getY(),
                                         (short)xMax, (short)yMax);
                             }
@@ -3414,6 +3434,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         eventX = Math.min(Math.max(eventX, 0), streamContainer.getWidth());
         eventY = Math.min(Math.max(eventY, 0), streamContainer.getHeight());
 
+        NyxPointerProbe.absolute();
         conn.sendMousePosition((short)eventX, (short)eventY, (short) streamContainer.getWidth(), (short) streamContainer.getHeight());
     }
 
